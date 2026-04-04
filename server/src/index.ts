@@ -2,6 +2,7 @@ import cors from "cors";
 import { Server } from "socket.io";
 import express from "express";
 import http from "http";
+import "./socket/index";
 
 const app = express();
 
@@ -26,3 +27,5 @@ io.on("connection", socket => {
 httpServer.listen(3001, () => {
     console.log("listening on *:3001");
 });
+
+export { io };
