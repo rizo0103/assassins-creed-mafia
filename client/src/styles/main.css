@@ -77,6 +77,8 @@ body {
     background-image:
         radial-gradient(ellipse at 20% 20%, rgba(201, 168, 76, 0.03) 0%, transparent 50%),
         radial-gradient(ellipse at 80% 80%, rgba(122, 21, 21, 0.04) 0%, transparent 50%);
+    
+    transition: all 0.5s ease-in-out;
 }
 
 /* Скроллбар */
@@ -829,12 +831,10 @@ p {
 @keyframes fadeIn {
     from {
         opacity: 0;
-        transform: translateY(10px);
     }
 
     to {
         opacity: 1;
-        transform: translateY(0);
     }
 }
 
