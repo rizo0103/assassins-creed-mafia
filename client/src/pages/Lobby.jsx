@@ -1,9 +1,28 @@
 import { useState } from 'react'
+import socket from '../socket.js';
 
 const Lobby = () => {
     const [playerName, setPlayerName] = useState('')
     const [roomId, setRoomId] = useState('')
     const [mode, setMode] = useState('choose')
+
+    const handleCreate = () => {
+        if (!playerName.trim()) {
+            alert('Пожалуйста, введите имя.');
+            return;
+        }
+
+        socket.emit('create_room', { playerName });
+    };
+
+    const handleJoin = () => {
+        if (!playerName.trim() || !roomId.trim()) {
+            alert('Пожалуйста, введите имя и код комнаты.');
+            return;
+        }
+
+        socket.emit('join_room', { playerName, roomId });
+    };
 
     return (
         <div className='page'>
@@ -46,7 +65,7 @@ const Lobby = () => {
                                 onChange={e => setPlayerName(e.target.value)}
                             />
                         </div>
-                        <button className='btn btn-primary btn-full'>
+                        <button className='btn btn-primary btn-full' onClick={handleCreate}>
                             Создать комнату
                         </button>
                         <button className='btn btn-outline btn-full' onClick={() => setMode('choose')}>
@@ -79,7 +98,7 @@ const Lobby = () => {
                                 onChange={e => setRoomId(e.target.value)}
                             />
                         </div>
-                        <button className='btn btn-primary btn-full'>
+                        <button className='btn btn-primary btn-full' onClick={handleJoin}>
                             Войти
                         </button>
                         <button className='btn btn-outline btn-full' onClick={() => setMode('choose')}>
