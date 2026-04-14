@@ -2,8 +2,6 @@ import { Server } from "socket.io";
 import { Player, Room } from "../game/GameRoom";
 import GameManager from "../game/GameManager";
 
-const rooms = new Map<string, Room>();
-
 export function initSocket(io: Server) {
     const gameManager = new GameManager(io);
 
@@ -27,7 +25,6 @@ export function initSocket(io: Server) {
 
             gameManager.addPlayerToRoom(roomId, player);
             socket.join(roomId);
-            io.to(roomId).emit("room_joined", { roomId, players: room.getPlayers() });
         });
 
         socket.on("start_game", ({ roomId }: { roomId: string }) => {
@@ -38,7 +35,6 @@ export function initSocket(io: Server) {
             }
 
             room.startGame();
-            io.to(roomId).emit("game_started");
         });
     });
 

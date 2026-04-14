@@ -28,7 +28,7 @@ class GameManager {
         const room = this.rooms.get(roomId);
         if (!room) return false;
 
-        room.getPlayers().push(player);
+        room.addPlayer(player);
         return true;
     }
 }
