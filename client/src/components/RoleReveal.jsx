@@ -1,0 +1,77 @@
+const ROLES = {
+    assassin: {
+        name: "Ассасин",
+        icon: "🗡️",
+        description: "Ты часть Братства. Найди тамплиера среди своих и вынеси приговор на голосовании.",
+        badge: "badge-assassin",
+        color: "var(--gold)"
+    },
+    templar: {
+        name: "Тамплиер",
+        icon: "✝️",
+        description: "Ты затесался среди ассасинов. Оставайся незамеченным и устраняй братьев ночью.",
+        badge: "badge-templar",
+        color: "var(--red-light)"
+    },
+    healer: {
+        name: "Лекарь",
+        icon: "🌿",
+        description: "Ты лечишь раны братства. Каждую ночь защищай одного игрока от устранения.",
+        badge: "badge-healer",
+        color: "#5aaa6a"
+    },
+    davinci: {
+        name: "Леонардо да Винчи",
+        icon: "🔭",
+        description: "Твои изобретения раскрывают тайны. Узнай роль одного игрока — но зарядов всего три.",
+        badge: "badge-davinci",
+        color: "#7a90dd"
+    },
+    machiavelli: {
+        name: "Макиавелли",
+        icon: "📜",
+        description: "Ты мастер интриг. Каждую ночь блокируй действие одного игрока.",
+        badge: "badge-machiavelli",
+        color: "#ba8a4a"
+    }
+}
+
+const RoleReveal = ({ role, onReady }) => {
+    const roleData = ROLES[role]
+
+    return (
+        <div className='page'>
+            <div className='card animate-fade-in' style={{ maxWidth: '400px', width: '100%' }}>
+
+                <div className='role-reveal'>
+
+                    <span className='role-icon'>{roleData.icon}</span>
+
+                    <div className='input-label' style={{ marginBottom: '0.5rem' }}>
+                        Твоя роль
+                    </div>
+
+                    <div className='role-name' style={{ color: roleData.color }}>
+                        {roleData.name}
+                    </div>
+
+                    <div className='divider' style={{ margin: '1rem 0' }} />
+
+                    <p className='role-desc'>
+                        {roleData.description}
+                    </p>
+
+                    <div style={{ marginTop: '2rem' }}>
+                        <button className='btn btn-primary btn-full' onClick={onReady}>
+                            Я готов, fratello
+                        </button>
+                    </div>
+
+                </div>
+
+            </div>
+        </div>
+    )
+}
+
+export default RoleReveal
