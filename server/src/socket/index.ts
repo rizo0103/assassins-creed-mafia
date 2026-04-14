@@ -4,6 +4,7 @@ interface Player {
     id: string,
     name: string,
     isHost: boolean,
+    role?: string,
 };
 
 interface Room {
@@ -37,7 +38,28 @@ export function initSocket(io: Server) {
             socket.join(roomId);
             io.to(roomId).emit("room_joined", { roomId, players: room.players });
         });
+
+        socket.on("start_game", ({ roomId }: { roomId: string }) => {
+            const room = rooms.get(roomId);
+            if (!room) {
+                socket.emit("error", "Комната не найдена");
+                return;
+            }
+
+            assignRoles(roomId, io);
+            io.to(roomId).emit("game_started");
+        });
     });
+
+}
+
+function shuffle < T > (arr: T[]) : T[] {
+    for (let i = arr.length - 1; i > 0; --i) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+
+    return arr;
 }
  
 function getRoleDistribution(playerCount: number) {
@@ -48,4 +70,26 @@ function getRoleDistribution(playerCount: number) {
           assassins = playerCount - templars - healer - davinci - machiavelli;
 
     return { templars, healer, davinci, machiavelli, assassins };
+}
+
+function assignRoles(roomId: string, io: Server) {
+    const room = rooms.get(roomId);
+    if (!room) return;
+
+    const { templars, healer, davinci, machiavelli, assassins } = getRoleDistribution(room.players.length);
+    const roles = [
+        ...Array(templars).fill("templar"),
+        ...Array(healer).fill("healer"),
+        ...Array(davinci).fill("davinci"),
+        ...Array(machiavelli).fill("machiavelli"),
+        ...Array(assassins).fill("assassin"),
+    ];
+
+    shuffle(roles);
+
+    room.players.forEach((player, index) => {
+        player.role = roles[index];
+
+        io.to(player.id).emit("role_assigned", { role: player.role });
+    });
 }
