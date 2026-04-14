@@ -5,6 +5,10 @@ const Waiting = ({ gameData }) => {
     const [playersList, setPlayersList] = useState(gameData?.players || [])
     const isHost = gameData?.players.find(p => p.id === socket.id)?.isHost
 
+    const handleStart = () => {
+        socket.emit('start_game', { roomId: gameData.roomId })
+    }
+
     useEffect(() => {
         socket.on("room_joined", (data) => {
             setPlayersList(data.players)
@@ -72,6 +76,7 @@ const Waiting = ({ gameData }) => {
                         <button
                             className='btn btn-primary btn-full'
                             disabled={playersList.length < 3}
+                            onClick={handleStart}
                         >
                             ✦ Начать игру
                         </button>
