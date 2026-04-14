@@ -1,9 +1,9 @@
 import React from 'react';
 
-const Game = () => {
+const Game = ({ gameData }) => {
     return (
-        <div>
-            <h1>Game</h1>
+        <div className='page'>
+            <p> Твоя роль: {gameData?.role} </p>
         </div>
     );
 };
