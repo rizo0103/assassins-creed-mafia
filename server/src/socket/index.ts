@@ -10,6 +10,21 @@ interface Player {
 interface Room {
     id: string,
     players: Player[],
+    phase: "waiting" | "night" | "day" | "vote" | "end",
+    
+    nightActions: {
+        templarTarget?: string,
+        healerTarget?: string,
+        davinciTarget?: string,
+        machiavelliTarget?: string,
+    },
+    
+    votes: {
+        [playerId: string]: string, // id игрока -> id того, за кого он голосует
+    },
+
+    timer?: NodeJS.Timeout,
+    round: number,
 };
 
 const rooms = new Map<string, Room>();
@@ -19,7 +34,7 @@ export function initSocket(io: Server) {
         socket.on("create_room", ({ playerName }: { playerName: string }) => {
             const roomId = Math.random().toString(36).substring(2, 8).toUpperCase();
             const player: Player = { id: socket.id, name: playerName, isHost: true };
-            const room: Room = { id: roomId, players: [player] };
+            const room: Room = { id: roomId, players: [player], phase: "waiting", nightActions: {}, votes: {}, round: 1 };
 
             rooms.set(roomId, room);
             socket.join(roomId);
