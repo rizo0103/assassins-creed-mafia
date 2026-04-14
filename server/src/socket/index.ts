@@ -39,3 +39,13 @@ export function initSocket(io: Server) {
         });
     });
 }
+ 
+function getRoleDistribution(playerCount: number) {
+    const templars = Math.floor(playerCount / 3),
+          healer = playerCount >= 4 ? 1 : 0,
+          davinci = playerCount >= 7 ? 1 : 0,
+          machiavelli = playerCount >= 8 ? 1 : 0,
+          assassins = playerCount - templars - healer - davinci - machiavelli;
+
+    return { templars, healer, davinci, machiavelli, assassins };
+}
