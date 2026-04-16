@@ -1,21 +1,11 @@
-import { useEffect, useState } from 'react'
 import socket from '../socket'
 
 const Waiting = ({ gameData }) => {
-    const [playersList, setPlayersList] = useState(gameData?.players || [])
     const isHost = gameData?.players.find(p => p.id === socket.id)?.isHost
 
     const handleStart = () => {
         socket.emit('start_game', { roomId: gameData.roomId })
     }
-
-    useEffect(() => {
-        socket.on("room_joined", (data) => {
-            setPlayersList(data.players)
-        })
-        return () => socket.off("room_joined")
-    }, [])
-
     return (
         <div className='page'>
 
@@ -49,10 +39,10 @@ const Waiting = ({ gameData }) => {
                 {/* Список игроков */}
                 <div>
                     <div className='input-label' style={{ marginBottom: '0.75rem' }}>
-                        Игроки — {playersList.length}
+                        Игроки — {gameData.players.length}
                     </div>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-                        {playersList.map((player) => (
+                        {gameData.players.map((player) => (
                             <div key={player.id} className='player-item animate-fade-in'>
                                 <div className='player-avatar'>
                                     {player.name.charAt(0).toUpperCase()}
@@ -75,12 +65,12 @@ const Waiting = ({ gameData }) => {
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
                         <button
                             className='btn btn-primary btn-full'
-                            disabled={playersList.length < 3}
+                            disabled={gameData.players.length < 3}
                             onClick={handleStart}
                         >
                             ✦ Начать игру
                         </button>
-                        {playersList.length < 3 && (
+                        {gameData.players.length < 3 && (
                             <p className='text-muted text-center' style={{ fontSize: '0.85rem' }}>
                                 Нужно минимум 3 игрока
                             </p>

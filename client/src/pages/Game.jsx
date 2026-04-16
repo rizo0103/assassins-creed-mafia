@@ -60,81 +60,71 @@ const Game = ({ gameData }) => {
     }
 
     return (
-        <div className='page-top' style={{ gap: '1rem', width: '100%', maxWidth: '600px', margin: '0 auto', padding: '2rem 1rem' }}>
-
-            {/* Фаза + таймер */}
-            <div className={`phase-banner ${phase === 'night' ? 'night' : 'day'} animate-fade-in`}>
-                <div className='phase-title'>
-                    {phase === 'night' ? '🌙 Ночь' : phase === 'day' ? '☀️ День' : '🗳️ Голосование'}
-                </div>
-                <div className='phase-desc'>
-                    {phase === 'night' && 'Флоренция погружается во тьму...'}
-                    {phase === 'day' && 'Город пробуждается. Найдите тамплиера.'}
-                    {phase === 'vote' && 'Братство выносит приговор.'}
-                </div>
-                <div className={`timer ${timeLeft <= 10 ? 'urgent' : ''}`} style={{ marginTop: '0.5rem' }}>
-                    {timeLeft}с
+    <div className="page-top" style={{ maxWidth: '1400px', margin: '0 auto', width: '100%' }}>
+         
+         {/* ВЕРХНЯЯ ПАНЕЛЬ: Фаза и Таймер */}
+         <header className="w-full mb-3">
+             <div className={`phase-banner ${phase}`}>
+                 <div className="flex-between">
+                     <div>
+                         <h2 className="phase-title">{phase === 'night' ? 'Notte' : 'Giorno'}</h2>
+                         <p className="phase-desc">Флоренция засыпает...</p>
+                    </div>
+                    <div className="timer urgent">00:45</div>
+                    <div className="text-right">
+                        <span className="badge badge-assassin">Твоя роль: {gameData.role}</span>
+                    </div>
                 </div>
             </div>
-
-            {/* Ночное сообщение */}
-            {nightMessage && (
-                <div className='alert alert-info animate-fade-in'>
-                    {nightMessage}
-                </div>
-            )}
-
-            {/* Список игроков */}
-            <div className='card'>
-                <div className='input-label' style={{ marginBottom: '0.75rem' }}>
-                    Братство — {players.filter(p => !p.eliminated).length} живых
-                </div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-                    {players.map(player => (
-                        <div
-                            key={player.id}
-                            className={`player-item ${player.eliminated ? 'eliminated' : ''} ${canAct && player.id !== socket.id && !player.eliminated ? 'clickable' : ''}`}
-                            style={{ cursor: canAct && player.id !== socket.id && !player.eliminated ? 'pointer' : 'default' }}
-                            onClick={() => {
-                                if (canAct && player.id !== socket.id && !player.eliminated) {
-                                    handleNightAction(player.id)
-                                }
-                            }}
-                        >
-                            <div className='player-avatar'>
-                                {player.name.charAt(0).toUpperCase()}
-                            </div>
-                            <span className='player-name'>{player.name}</span>
-                            {player.id === socket.id && (
-                                <span className='badge badge-assassin' style={{ marginLeft: 'auto' }}>Ты</span>
-                            )}
-                            {player.eliminated && (
-                                <span className='text-muted' style={{ marginLeft: 'auto', fontSize: '0.8rem' }}>устранён</span>
-                            )}
+        </header>
+   
+        {/* ОСНОВНОЙ КОНТЕНТ: 3 колонки */}
+        <main style={{ display: 'grid', gridTemplateColumns: '250px 1fr 300px', gap: '1.5rem', width: '100%', height: 'calc(100vh - 200px)' }}>
+            
+            {/* 1. Список игроков (Лево) */}
+            <section className="flex-col gap-2">
+                <h3 className="input-label">Жители города</h3>
+                <div className="card card-sm" style={{ overflowY: 'auto', flex: 1 }}>
+                    {players.map(p => (
+                        <div key={p.id} className={`player-item mb-1 ${p.isDead ? 'eliminated' : ''}`}>
+                            <div className="player-avatar">{p.name[0]}</div>
+                            <span className="player-name">{p.name}</span>
                         </div>
                     ))}
                 </div>
-            </div>
-
-            {/* Ночные действия */}
-            {phase === 'night' && (
-                <div className='card animate-fade-in'>
-                    {!isAlive ? (
-                        <p className='text-muted text-center'>Ты устранён. Наблюдай за игрой.</p>
-                    ) : canAct ? (
-                        <p className='text-muted text-center' style={{ fontStyle: 'italic' }}>
-                            Выбери цель — кликни на игрока выше
-                        </p>
-                    ) : hasActed ? (
-                        <p className='text-muted text-center'>✦ Действие совершено. Ожидай рассвета...</p>
-                    ) : (
-                        <p className='text-muted text-center'>Ты ассасин. Жди пока братья выполнят свою работу...</p>
-                    )}
+            </section>
+   
+            {/* 2. Игровая зона (Центр) */}
+            <section className="flex-col">
+                <div className="card" style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center' }}>
+                    {/* ТУТ БУДЕТ ЛОГИКА: Если ночь - кнопки выбора, если день - результаты */}
+                    <h2 className="text-gold">Выберите цель для клинка</h2>
+                    <div className="grid-2 mt-3 w-full">
+                        {/* Кнопки выбора целей для Тамплиеров/Лекарей */}
+                    </div>
                 </div>
-            )}
-
-        </div>
-    )
+            </section>
+   
+            {/* 3. Чат (Право) */}
+            <section className="flex-col gap-2">
+                <h3 className="input-label">Тайный чат</h3>
+                <div className="chat-box" style={{ height: '100%' }}>
+                    <div className="chat-messages">
+                        <div className="chat-message system">
+                            <span className="chat-message-text">Макиавелли вошел в чат...</span>
+                        </div>
+                        {/* Сообщения игроков */}
+                    </div>
+                    <div className="chat-input-row">
+                        <input className="input" placeholder="Напишите шепотом..." />
+                        <button className="btn btn-primary btn-sm">Sentire</button>
+                    </div>
+                </div>
+            </section>
+   
+        </main>
+   </div>    
+)
 }
 
 export default Game

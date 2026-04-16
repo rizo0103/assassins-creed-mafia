@@ -23,8 +23,8 @@ export function initSocket(io: Server) {
             }
             const player: Player = { id: socket.id, name: playerName, isHost: false };
 
-            gameManager.addPlayerToRoom(roomId, player);
             socket.join(roomId);
+            gameManager.addPlayerToRoom(roomId, player);
         });
 
         socket.on("start_game", ({ roomId }: { roomId: string }) => {

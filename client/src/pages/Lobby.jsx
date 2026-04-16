@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import socket from '../socket.js';
 
-const Lobby = (props) => {
+const Lobby = () => {
     
     const [playerName, setPlayerName] = useState('')
     const [roomId, setRoomId] = useState('')
@@ -24,16 +24,6 @@ const Lobby = (props) => {
 
         socket.emit('join_room', { playerName, roomId });
     };
-
-    useEffect(() => {
-        socket.on("room_joined", (data) => {
-            props.onJoin(data);
-        })
-
-        return () => {
-            socket.off("room_joined");
-        }
-    }, [props]);
 
     return (
         <div className='page'>
