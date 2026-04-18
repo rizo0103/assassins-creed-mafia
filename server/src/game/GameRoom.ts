@@ -84,7 +84,7 @@ class GameRoom {
 
     public shuffle < T > (arr: T[]): T[] {
         for (let i = arr.length - 1; i > 0; i--) {
-            const j = Math.floor(Math.random() * (i + 1));
+            const j = Math.floor(Math.random() * (i));
             [arr[i], arr[j]] = [arr[j], arr[i]];
         }
 
@@ -103,16 +103,22 @@ class GameRoom {
         this.startTimer();
     }
 
-    public startTimer(timeout: number = 60000) {
-        this.room.timer = setTimeout(() => {
-            this.io.to(this.room.id).emit("timer_expired");
-        }, timeout);
-    }
+    public startTimer(timeout: number = 30) {
+        this.room.timer = setInterval(() => {
+            timeout -= 1;
+            this.io.to(this.room.id).emit("timer_tick", { timeLeft: timeout });
+
+            if (timeout <= 0) {
+                this.stopTimer();
+            }
+        }, 1000);
+    }   
 
     stopTimer() {
         if (this.room.timer) {
-            clearTimeout(this.room.timer);
+            clearInterval(this.room.timer);
             this.room.timer = undefined;
+            this.nextPhase();
         }
     }
 
@@ -135,20 +141,20 @@ class GameRoom {
             case "night":
                 // check who can not act during 1 round and add them to suckers list;
                 const killed = this.room.nightActions.templarTarget;
+
                 if (killed) {
-                    this.room.requescatInPace.push({round: 1, players: [killed]});
+                    this.room.requescatInPace.push({round: this.room.round, players: [killed]});
                 }
 
                 this.room.phase = "day";
                 
                 this.io.emit("night_results", {
                     "killed": killed,
-                    "phase": this.room.phase,
                 });
-
+                
                 break;
             case "day":
-                this.room.phase = "vote";
+                    this.room.phase = "vote";
                 // emit the results of night actions to all players
                 break;
             case "vote":
@@ -158,8 +164,16 @@ class GameRoom {
             case "end":
                 this.room.phase = "waiting";
                 break;
+        
             default:
                 break;
+            }
+        this.io.emit("phase_changed", { phase: this.room.phase });
+        
+        if (this.room.phase === "vote") {
+            this.startTimer(20);
+        } else {
+            this.startTimer();
         }
     }
 

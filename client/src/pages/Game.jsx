@@ -8,7 +8,7 @@ const activeRoles = ["templar", "healer", "davinci", "machiavelli"]
 const Game = ({ gameData }) => {
     const [ready, setReady] = useState(false);
     const [phase, setPhase] = useState("night");
-    const [timeLeft, setTimeLeft] = useState(60);
+    const [timeLeft, setTimeLeft] = useState(0);
     const [players, setPlayers] = useState(gameData?.players || []);
     const [hasActed, setHasActed] = useState(false);
     const [nightMessage, setNightMessage] = useState(null);
@@ -17,9 +17,8 @@ const Game = ({ gameData }) => {
     const myPlayer = players.find(p => p.id === socket.id)
 
     useEffect(() => {
-        socket.on("phase_changed", ({ phase, timeLeft }) => {
+        socket.on("phase_changed", ({ phase }) => {
             setPhase(phase);
-            setTimeLeft(timeLeft);
             setHasActed(false);
             setNightMessage(null);
         });
@@ -31,9 +30,13 @@ const Game = ({ gameData }) => {
         socket.on("night_results", data => {
             // setNightMessage(message);
             setPlayers(prev => prev.map(p => {
-                return data.killed.includes(p.id) ? { ...p, isDead: true } : p
-            }))
-            console.log(data);
+                if (data.killed) {
+                    return data.killed.includes(p.id) ? { ...p, isDead: true } : p;
+                }
+                return p;
+            }));
+
+            setPhase(data.phase);
         });
 
         socket.on("player_eliminated", ({ playerId }) => {
@@ -51,9 +54,9 @@ const Game = ({ gameData }) => {
     }, []);
 
     const handleNightAction = (targetId) => {
-        // if (hasActed) {
-        //     return ;
-        // }
+        if (hasActed) {
+            return ;
+        }
                 
         socket.emit("night_action", {
             "roomId": gameData.roomId,
@@ -62,6 +65,21 @@ const Game = ({ gameData }) => {
         });
 
         setHasActed(true)
+    }
+
+    const getPhase = (phase) => {
+        switch (phase) {
+            case "night":
+                return "Notte";
+            case "day":
+                return "Giorno";
+            case "vote":
+                return "Votazione";
+            case "end":
+                return "Fine";
+             default:
+                return phase;
+        }
     }
 
     if (!ready) {
@@ -76,7 +94,7 @@ const Game = ({ gameData }) => {
              <div className={`phase-banner ${phase}`}>
                  <div className="flex-between">
                      <div>
-                         <h2 className="phase-title">{phase === 'night' ? 'Notte' : 'Giorno'}</h2>
+                         <h2 className="phase-title">{getPhase(phase)}</h2>
                          <p className="phase-desc">Флоренция засыпает...</p>
                     </div>
                     <div className="timer urgent">{timeLeft}</div>
