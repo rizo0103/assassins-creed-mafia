@@ -1,3 +1,4 @@
+/* eslint-disable no-unused-vars */
 import { useEffect, useState } from 'react';
 import RoleReveal from '../components/RoleReveal';
 import socket from '../socket';
@@ -5,53 +6,61 @@ import socket from '../socket';
 const activeRoles = ["templar", "healer", "davinci", "machiavelli"]
 
 const Game = ({ gameData }) => {
-    const [ready, setReady] = useState(false)
-    const [phase, setPhase] = useState("night")
-    const [timeLeft, setTimeLeft] = useState(60)
-    const [players, setPlayers] = useState(gameData?.players || [])
-    const [hasActed, setHasActed] = useState(false)
-    const [nightMessage, setNightMessage] = useState(null)
+    const [ready, setReady] = useState(false);
+    const [phase, setPhase] = useState("night");
+    const [timeLeft, setTimeLeft] = useState(60);
+    const [players, setPlayers] = useState(gameData?.players || []);
+    const [hasActed, setHasActed] = useState(false);
+    const [nightMessage, setNightMessage] = useState(null);
+    const [target, setTarget] = useState({});
 
-    const canAct = activeRoles.includes(gameData?.role) && phase === "night" && !hasActed
     const myPlayer = players.find(p => p.id === socket.id)
-    const isAlive = myPlayer && !myPlayer.eliminated
 
     useEffect(() => {
         socket.on("phase_changed", ({ phase, timeLeft }) => {
-            setPhase(phase)
-            setTimeLeft(timeLeft)
-            setHasActed(false)
-            setNightMessage(null)
-        })
+            setPhase(phase);
+            setTimeLeft(timeLeft);
+            setHasActed(false);
+            setNightMessage(null);
+        });
 
         socket.on("timer_tick", ({ timeLeft }) => {
-            setTimeLeft(timeLeft)
-        })
+            setTimeLeft(timeLeft);
+        });
 
-        socket.on("night_results", ({ message }) => {
-            setNightMessage(message)
-        })
+        socket.on("night_results", data => {
+            // setNightMessage(message);
+            setPlayers(prev => prev.map(p => {
+                return data.killed.includes(p.id) ? { ...p, isDead: true } : p
+            }))
+            console.log(data);
+        });
 
         socket.on("player_eliminated", ({ playerId }) => {
             setPlayers(prev => prev.map(p =>
                 p.id === playerId ? { ...p, eliminated: true } : p
-            ))
-        })
+            ));
+        });
 
         return () => {
-            socket.off("phase_changed")
-            socket.off("timer_tick")
-            socket.off("night_results")
-            socket.off("player_eliminated")
+            socket.off("phase_changed");
+            socket.off("timer_tick");
+            socket.off("night_results");
+            socket.off("player_eliminated");
         }
-    }, [])
+    }, []);
 
     const handleNightAction = (targetId) => {
+        // if (hasActed) {
+        //     return ;
+        // }
+                
         socket.emit("night_action", {
-            roomId: gameData.roomId,
-            role: gameData.role,
-            targetId
-        })
+            "roomId": gameData.roomId,
+            "role": gameData.role,
+            "targetId": targetId
+        });
+
         setHasActed(true)
     }
 
@@ -70,7 +79,7 @@ const Game = ({ gameData }) => {
                          <h2 className="phase-title">{phase === 'night' ? 'Notte' : 'Giorno'}</h2>
                          <p className="phase-desc">Флоренция засыпает...</p>
                     </div>
-                    <div className="timer urgent">00:45</div>
+                    <div className="timer urgent">{timeLeft}</div>
                     <div className="text-right">
                         <span className="badge badge-assassin">Твоя роль: {gameData.role}</span>
                     </div>
@@ -86,9 +95,10 @@ const Game = ({ gameData }) => {
                 <h3 className="input-label">Жители города</h3>
                 <div className="card card-sm" style={{ overflowY: 'auto', flex: 1 }}>
                     {players.map(p => (
-                        <div key={p.id} className={`player-item mb-1 ${p.isDead ? 'eliminated' : ''}`}>
+                        <div key={p.id} style={{ borderColor: p.id === target.id ? 'var(--gold)' : '' }} className={`player-item mb-1 ${p.isDead ? 'eliminated' : ''}`} onClick={() => setTarget(p)}>
                             <div className="player-avatar">{p.name[0]}</div>
                             <span className="player-name">{p.name}</span>
+                            {myPlayer.id === p.id && <span className="badge badge-assassin" style={{ marginLeft: 'auto' }}>Ты</span>}
                         </div>
                     ))}
                 </div>
@@ -98,9 +108,30 @@ const Game = ({ gameData }) => {
             <section className="flex-col">
                 <div className="card" style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center' }}>
                     {/* ТУТ БУДЕТ ЛОГИКА: Если ночь - кнопки выбора, если день - результаты */}
-                    <h2 className="text-gold">Выберите цель для клинка</h2>
-                    <div className="grid-2 mt-3 w-full">
-                        {/* Кнопки выбора целей для Тамплиеров/Лекарей */}
+                    <div className="grid-2 mt-3 w-full" style={{ placeContent: 'center', display: 'flex' }}>
+                        {Object.keys(target).length > 0 ? (
+                            <div className="animate-scale-in flex-col flex-center gap-3">
+                                <h3 className="text-gold">Выбранная цель:</h3>
+                                <div className="player-item" style={{ border: "1px solid var(--gold)", width: "200px", justifyContent: 'center' }}>
+                                    <span className="player-name">
+                                        {target.name}
+                                        {target.id === myPlayer.id && " Ты дебил(-ка) ?"}
+                                    </span>
+                                </div>
+
+                                {!hasActed ? (
+                                    <div className="flex gap-2 w-full">
+                                        <button className="btn btn-danger btn-full" onClick={() => setTarget({})}>✕ Отмена</button>
+                                        <button className='btn btn-success btn-full' onClick={() => handleNightAction(target.id)}>✦ Подтвердить</button>  
+                                    </div>
+                                ) : (
+                                    <p className="text-muted">Ждите объявления результатов...</p>
+                                )}
+
+                            </div>
+                        ) : (
+                            <p className="text-muted">Выберите жителя, чтобы совершить действие...</p>
+                        )}
                     </div>
                 </div>
             </section>

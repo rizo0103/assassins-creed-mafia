@@ -77,7 +77,7 @@ body {
     background-image:
         radial-gradient(ellipse at 20% 20%, rgba(201, 168, 76, 0.03) 0%, transparent 50%),
         radial-gradient(ellipse at 80% 80%, rgba(122, 21, 21, 0.04) 0%, transparent 50%);
-    
+
     transition: all 0.5s ease-in-out;
 }
 
@@ -352,6 +352,32 @@ p {
 
 .btn-full {
     width: 100%;
+}
+
+/* Кнопка подтверждения (Зеленая/Agire) */
+.btn-success {
+    background: linear-gradient(135deg, #1e3a24, #3a7a4a);
+    color: var(--text-primary);
+    border-color: #4a7a52;
+}
+
+.btn-success:hover {
+    background: linear-gradient(135deg, #2a4d31, #4a8a5a);
+    box-shadow: 0 0 20px rgba(74, 122, 82, 0.3);
+    transform: translateY(-1px);
+}
+
+/* Кнопка отмены (Красная/Annullare) - она у тебя есть, но давай убедимся, что она такая же сочная */
+.btn-danger {
+    background: linear-gradient(135deg, #7a1515, #a82020);
+    color: var(--text-primary);
+    border-color: #a82020;
+}
+
+.btn-danger:hover {
+    background: linear-gradient(135deg, #8a1a1a, #c02525);
+    box-shadow: 0 0 20px rgba(122, 21, 21, 0.3);
+    transform: translateY(-1px);
 }
 
 /* ============================================

@@ -36,6 +36,21 @@ export function initSocket(io: Server) {
 
             room.startGame();
         });
+
+        socket.on("night_action", ({ roomId, role, targetId }: { roomId: string, role: string, targetId: string }) => {
+            if (!roomId || !role || !targetId) {
+                socket.emit("error", "Некорректные данные для ночного действия");
+                return;
+            }
+
+            const room = gameManager.getRoom(roomId);
+            if (!room) {
+                socket.emit("error", "Комната не найдена");
+                return;
+            }
+
+            room.handleNightAction(role, targetId);
+        });
     });
 
 }

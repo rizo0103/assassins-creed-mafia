@@ -14,13 +14,7 @@ function App() {
             setGameData(prev => ({ ...prev, role: data.role }));
         });
 
-        socket.on("game_started", data => {
-            console.log(data);
-            // setGameData(prev => ({
-            //     ...prev,
-            //     players: data.players,
-            // }));
-
+        socket.on("game_started", () => {
             setPage("game");
         });
 

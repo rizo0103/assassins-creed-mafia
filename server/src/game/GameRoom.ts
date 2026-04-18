@@ -32,7 +32,7 @@ export interface Room {
 
 export interface PlayersWithNoFuture {
     round: number,
-    players: Player[],
+    players: string[],
 }
 
 class GameRoom {
@@ -121,6 +121,10 @@ class GameRoom {
         this.io.to(this.room.id).emit("room_joined", { roomId: this.room.id, players: this.room.players });
     }
 
+    public getPhase() {
+        return this.room.phase;
+    }
+
     public nextPhase() {
         this.stopTimer();
 
@@ -130,36 +134,25 @@ class GameRoom {
                 break;
             case "night":
                 // check who can not act during 1 round and add them to suckers list;
-                this.room.suckers.push({
-                    round: this.room.round,
-                    players: this.room.players.filter(p => p.id === this.room.nightActions.machiavelliTarget) // healer target can not act during 1 round
-                });
-                
-                // check who died and who not;
-                this.room.requescatInPace.push({
-                    round: this.room.round,
-                    players: this.room.players.filter(p => p.id === this.room.nightActions.templarTarget) // templar target is killed
-                });
-                // get the role of player who was checked by davinci
-                const davinciTargetId = this.room.nightActions.davinciTarget;
-                const davinciTargetRole = this.room.players.find(p => p.id === davinciTargetId)?.role;
+                const killed = this.room.nightActions.templarTarget;
+                if (killed) {
+                    this.room.requescatInPace.push({round: 1, players: [killed]});
+                }
 
-                // get the role of player who was checked by machiavelli
-                const machiavelliTargetId = this.room.nightActions.machiavelliTarget;
-                const machiavelliTargetRole = this.room.players.find(p => p.id === machiavelliTargetId)?.role;
                 this.room.phase = "day";
+                
+                this.io.emit("night_results", {
+                    "killed": killed,
+                    "phase": this.room.phase,
+                });
+
                 break;
             case "day":
                 this.room.phase = "vote";
                 // emit the results of night actions to all players
-                this.io.to(this.room.id).emit("night_results", {
-                    templarTarget: this.room.nightActions.templarTarget,
-                    healerTarget: this.room.nightActions.healerTarget,
-                    davinciTarget: this.room.nightActions.davinciTarget,
-                    machiavelliTarget: this.room.nightActions.machiavelliTarget,
-                });
                 break;
             case "vote":
+                this.room.round += 1;
                 this.room.phase = "night";
                 break;
             case "end":
@@ -170,10 +163,7 @@ class GameRoom {
         }
     }
 
-    public handleNightAction(actorId: string, targetId: string) {
-        const actorRole: string | undefined = this.room.players.find(p => p.id === actorId)?.role;
-
-        if (!actorRole) return;
+    public handleNightAction(actorRole: string, targetId: string) {
         
         switch (actorRole) {
             case 'templar':
