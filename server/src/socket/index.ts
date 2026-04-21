@@ -8,7 +8,7 @@ export function initSocket(io: Server) {
     io.on("connection", (socket) => {
         socket.on("create_room", ({ playerName }: { playerName: string }) => {
             const roomId = Math.random().toString(36).substring(2, 8).toUpperCase();
-            const player: Player = { id: socket.id, name: playerName, isHost: true };
+            const player: Player = { id: socket.id, name: playerName, isHost: true, isDead: false };
             const room = gameManager.createRoom(roomId, [player]);
 
             socket.join(roomId);
@@ -21,7 +21,7 @@ export function initSocket(io: Server) {
                 socket.emit("error", "Комната не найдена");
                 return;
             }
-            const player: Player = { id: socket.id, name: playerName, isHost: false };
+            const player: Player = { id: socket.id, name: playerName, isHost: false, isDead: false };
 
             socket.join(roomId);
             gameManager.addPlayerToRoom(roomId, player);

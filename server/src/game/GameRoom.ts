@@ -5,6 +5,7 @@ export interface Player {
     name: string,
     isHost: boolean,
     role?: string,
+    isDead: boolean,
 };
 
 export interface Room {
@@ -26,8 +27,10 @@ export interface Room {
     timer?: NodeJS.Timeout,
     round: number,
 
-    requescatInPace: PlayersWithNoFuture[], // players who were killed 
+    requescatInPace: PlayersWithNoFuture[], // players who were killed;
     suckers: PlayersWithNoFuture[], // players who can not act during 1 round;
+    saved: PlayersWithNoFuture[], // players who were saved by healer;
+    roleRevealed: PlayersWithNoFuture[], // players whose role was revealed by machiavelli;
 };
 
 export interface PlayersWithNoFuture {
@@ -50,6 +53,8 @@ class GameRoom {
             round: 1,
             requescatInPace: [],
             suckers: [],
+            saved: [],
+            roleRevealed: [],
         };
     }
 
@@ -104,6 +109,7 @@ class GameRoom {
     }
 
     public startTimer(timeout: number = 30) {
+        this.stopTimer();
         this.room.timer = setInterval(() => {
             timeout -= 1;
             this.io.to(this.room.id).emit("timer_tick", { timeLeft: timeout });
@@ -137,43 +143,86 @@ class GameRoom {
         switch (this.room.phase) {
             case "waiting":
                 this.room.phase = "night";
-                break;
-            case "night":
-                // check who can not act during 1 round and add them to suckers list;
-                const killed = this.room.nightActions.templarTarget;
+            break;
 
-                if (killed) {
-                    this.room.requescatInPace.push({round: this.room.round, players: [killed]});
+            case "night":
+                const { templarTarget, healerTarget, davinciTarget, machiavelliTarget } = this.room.nightActions;
+                const templar = this.room.players.filter(p => p.role === "templar")[0];
+                let killedPlayerId = null;
+
+                // 1. check who was killed
+
+                if (templarTarget) {
+                    if (templarTarget === healerTarget || machiavelliTarget === templar.id) {
+                        killedPlayerId = null;
+                        this.io.to(this.room.id).emit("night_message", { message: `Игрок ${this.room.players.find(p => p.id === templarTarget)?.name} был атакован, но выжил!` });
+                    } else {
+                        killedPlayerId = templarTarget;
+                        this.room.requescatInPace.push({ round: this.room.round, players: [templarTarget] });
+                    }
+                }
+
+                // 2. check whose role was revealed
+                
+                if (davinciTarget) {
+                    const targetPlayer = this.room.players.find(p => p.id === davinciTarget);
+                    const davinciPlayer = this.room.players.find(p => p.role === "davinci");
+
+                    if (davinciPlayer && targetPlayer) {
+                        this.io.to(davinciPlayer.id).emit("davinci_report", {
+                            targetId: davinciTarget,
+                            role: targetPlayer.role
+                        });
+                    }
+                }
+
+                // 3. check who was muted by machiavelli
+                
+                if (machiavelliTarget) {
+                    this.room.suckers.push({ round: this.room.round, players: [machiavelliTarget] });
+                    this.io.to(machiavelliTarget).emit("night_message", { message: "Вы были замучены Махиавелли!" });
+                }
+
+                // 4. check who was saved
+
+                if (healerTarget) {
+                    this.room.saved.push({ round: this.room.round, players: [healerTarget] });
+                    this.io.to(healerTarget).emit("night_message", { message: "Доктор приходил к вам в гости!" });
                 }
 
                 this.room.phase = "day";
-                
-                this.io.emit("night_results", {
-                    "killed": killed,
-                });
-                
-                break;
+                this.io.to(this.room.id).emit("night_results", {
+                    killed: killedPlayerId,
+                    phase: this.room.phase,
+                })
+            break;
+
             case "day":
-                    this.room.phase = "vote";
-                // emit the results of night actions to all players
-                break;
+                this.room.phase = "vote";
+            break;
+
             case "vote":
+                this.room.nightActions = {};
+                this.room.votes = {};
                 this.room.round += 1;
                 this.room.phase = "night";
-                break;
+            break;
+
             case "end":
                 this.room.phase = "waiting";
-                break;
+            break;
         
             default:
-                break;
-            }
+                this.room.phase = "waiting";
+            break;
+        }
+
         this.io.emit("phase_changed", { phase: this.room.phase });
         
         if (this.room.phase === "vote") {
             this.startTimer(20);
         } else {
-            this.startTimer();
+            this.startTimer(30);
         }
     }
 
@@ -196,15 +245,7 @@ class GameRoom {
                 break;
         }
 
-        const activeRoles = new Set(this.room.players.map(p => p.role));
-        const templarDone = !activeRoles.has("templar") || this.room.nightActions.templarTarget;
-        const healerDone = !activeRoles.has("healer") || this.room.nightActions.healerTarget;
-        const davinciDone = !activeRoles.has("davinci") || this.room.nightActions.davinciTarget;
-        const machiavelliDone = !activeRoles.has("machiavelli") || this.room.nightActions.machiavelliTarget;
 
-        if (templarDone && healerDone && davinciDone && machiavelliDone) {
-            this.nextPhase();
-        }
     }
 }
 
