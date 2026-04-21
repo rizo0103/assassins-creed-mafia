@@ -31,6 +31,31 @@ class GameManager {
         room.addPlayer(player);
         return true;
     }
+
+    public removePlayer(playerId: string) {
+        let room : GameRoom | undefined = this.getRoomByPlayerId(playerId);
+        
+        if (!room) {
+            this.io.emit("error", "Комната не найдена");
+            return ;
+        }
+
+        return room.removePlayer(playerId);
+    }
+
+    public getRoomByPlayerId(playerId: string) : GameRoom | undefined {
+        let neededRoom : GameRoom | undefined = undefined;
+
+        this.rooms.forEach(room => {
+            if (room.getPlayers().find(player => player.id === playerId)) {
+                neededRoom = room;
+            }
+           
+            if (neededRoom) return;
+        });
+
+        return neededRoom;
+    }
 }
 
 export default GameManager;

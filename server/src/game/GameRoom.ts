@@ -61,6 +61,19 @@ class GameRoom {
     public getId() { return this.room.id; }
     public getPlayers() { return this.room.players; }
 
+    public removePlayer(playerId: string) {
+        let message: boolean = false;
+
+        this.room.players = this.room.players.filter(player => {
+            if (player.id === playerId) {
+                message = true;
+            }
+            return player.id !== playerId
+        });
+
+        return message;
+    }
+
     public getRoleDistribution(playerCount: number) {
         const templars = Math.floor(playerCount / 3),
               healer = playerCount >= 4 ? 1 : 0,

@@ -51,6 +51,21 @@ export function initSocket(io: Server) {
 
             room.handleNightAction(role, targetId);
         });
+
+        socket.on("disconnect", () => {
+            // update room players;
+            const room = gameManager.getRoomByPlayerId(socket.id);
+            if (!room) return;
+
+            
+            if (gameManager.removePlayer(socket.id)) {
+                io.to(room.getId()).emit("player_left", { playerId: socket.id });
+            }
+
+            if (room.getPlayers().length === 0) {
+                gameManager.removeRoom(room.getId());
+            }
+        });
     });
 
 }

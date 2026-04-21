@@ -21,6 +21,7 @@ const Game = ({ gameData }) => {
             setPhase(phase);
             setHasActed(false);
             setNightMessage(null);
+            setTarget({});
         });
 
         socket.on("timer_tick", ({ timeLeft }) => {
@@ -37,6 +38,7 @@ const Game = ({ gameData }) => {
             }));
 
             setPhase(data.phase);
+            setTarget({});
         });
 
         socket.on("player_eliminated", ({ playerId }) => {
@@ -54,7 +56,7 @@ const Game = ({ gameData }) => {
     }, []);
 
     const handleNightAction = (targetId) => {
-        if (hasActed) {
+        if (hasActed || gameData.isDead) {
             return ;
         }
 
@@ -107,7 +109,7 @@ const Game = ({ gameData }) => {
     }
 
     const handleSetTarget = (player) => {
-        if (phase !== "night") {
+        if (phase !== "night" || gameData.isDead || player.isDead) {
             return ;
         }
         
