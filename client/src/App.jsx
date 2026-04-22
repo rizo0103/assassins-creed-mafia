@@ -7,6 +7,7 @@ import Game from './pages/Game';
 
 function App() {
     const [page, setPage] = useState('lobby');
+    const [nightMessages, setNightMessages] = useState("");
     const [gameData, setGameData] = useState(null);
 
     useEffect(() => {
@@ -32,17 +33,25 @@ function App() {
             }));
         });
 
+        socket.on("night_message", ({ message }) => {
+            setNightMessages(prev => ([
+                ...prev,
+                message,
+            ]));
+        });
+
         return () => {
             socket.off("role_assigned");
             socket.off("game_started");
             socket.off("room_joined");
             socket.off("player_left");
+            socket.off("night_message");
         };
     }, [page]);
 
     if (page === "lobby") return <Lobby />
     if (page === "waiting") return <Waiting gameData={gameData} />
-    if (page === "game") return <Game gameData={gameData} />
+    if (page === "game") return <Game gameData={gameData} nightMessages={nightMessages} />
 }
 
 export default App

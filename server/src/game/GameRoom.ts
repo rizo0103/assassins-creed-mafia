@@ -150,6 +150,22 @@ class GameRoom {
         return this.room.phase;
     }
 
+    public destroy() {
+        if (this.room.timer) {
+            clearInterval(this.room.timer);
+            this.room.timer = undefined;
+        }
+
+        this.room.players.forEach(player => {
+            const socket = this.io.sockets.sockets.get(player.id);
+            socket?.leave(this.room.id);
+        });
+
+        this.room.players = [];
+        this.room.nightActions = {};
+        this.room.votes = {};
+    }
+
     public nextPhase() {
         this.stopTimer();
 
@@ -172,6 +188,7 @@ class GameRoom {
                     } else {
                         killedPlayerId = templarTarget;
                         this.room.requescatInPace.push({ round: this.room.round, players: [templarTarget] });
+                        this.io.to(this.room.id).emit("night_message", { playerId: templarTarget, message: `Игрок ${this.room.players.find(p => p.id === templarTarget)?.name} был убит!` });
                     }
                 }
 
@@ -207,7 +224,7 @@ class GameRoom {
                 this.io.to(this.room.id).emit("night_results", {
                     killed: killedPlayerId,
                     phase: this.room.phase,
-                })
+                });
             break;
 
             case "day":

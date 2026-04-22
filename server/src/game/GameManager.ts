@@ -21,7 +21,12 @@ class GameManager {
     }
 
     public removeRoom(roomId: string) {
-        return this.rooms.delete(roomId);
+        if (this.rooms.get(roomId)) {
+            this.rooms.get(roomId)?.destroy();
+            this.rooms.delete(roomId);
+            return true;
+        }
+        return false;
     }
 
     public addPlayerToRoom(roomId: string, player: Player) {

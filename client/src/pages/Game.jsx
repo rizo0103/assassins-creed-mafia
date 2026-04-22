@@ -1,17 +1,15 @@
-/* eslint-disable no-unused-vars */
 import { useEffect, useState } from 'react';
 import RoleReveal from '../components/RoleReveal';
 import socket from '../socket';
 
 const activeRoles = ["templar", "healer", "davinci", "machiavelli"]
 
-const Game = ({ gameData }) => {
+const Game = ({ gameData, nightMessages }) => {
     const [ready, setReady] = useState(false);
     const [phase, setPhase] = useState("night");
     const [timeLeft, setTimeLeft] = useState(0);
     const [players, setPlayers] = useState(gameData?.players || []);
     const [hasActed, setHasActed] = useState(false);
-    const [nightMessage, setNightMessage] = useState(null);
     const [target, setTarget] = useState({});
 
     const myPlayer = players.find(p => p.id === socket.id)
@@ -20,7 +18,6 @@ const Game = ({ gameData }) => {
         socket.on("phase_changed", ({ phase }) => {
             setPhase(phase);
             setHasActed(false);
-            setNightMessage(null);
             setTarget({});
         });
 
@@ -210,6 +207,13 @@ const Game = ({ gameData }) => {
                             <span className="chat-message-text">Макиавелли вошел в чат...</span>
                         </div>
                         {/* Сообщения игроков */}
+                        {nightMessages.length > 0 && (
+                            nightMessages.map((msg, index) => (
+                                <div key={index} className="chat-message">
+                                    <span className="chat-message-text">{msg}</span>
+                                </div>
+                            ))
+                        )}
                     </div>
                     <div className="chat-input-row">
                         <input className="input" placeholder="Напишите шепотом..." />
