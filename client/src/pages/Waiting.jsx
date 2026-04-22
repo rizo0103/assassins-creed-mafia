@@ -6,6 +6,7 @@ const Waiting = ({ gameData }) => {
     const handleStart = () => {
         socket.emit('start_game', { roomId: gameData.roomId })
     }
+
     return (
         <div className='page'>
 
@@ -65,14 +66,14 @@ const Waiting = ({ gameData }) => {
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
                         <button
                             className='btn btn-primary btn-full'
-                            disabled={gameData.players.length < 3}
+                            disabled={gameData.players.length < 4}
                             onClick={handleStart}
                         >
                             ✦ Начать игру
                         </button>
-                        {gameData.players.length < 3 && (
+                        {gameData.players.length < 4 && (
                             <p className='text-muted text-center' style={{ fontSize: '0.85rem' }}>
-                                Нужно минимум 3 игрока
+                                Нужно минимум 4 игрока
                             </p>
                         )}
                     </div>

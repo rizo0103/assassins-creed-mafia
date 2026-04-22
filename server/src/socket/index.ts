@@ -57,9 +57,8 @@ export function initSocket(io: Server) {
             const room = gameManager.getRoomByPlayerId(socket.id);
             if (!room) return;
 
-            
             if (gameManager.removePlayer(socket.id)) {
-                io.to(room.getId()).emit("player_left", { playerId: socket.id });
+                socket.to(room.getId()).emit("player_left", { playerId: socket.id });
             }
 
             if (room.getPlayers().length === 0) {

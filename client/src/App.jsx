@@ -19,16 +19,26 @@ function App() {
         });
 
         socket.on("room_joined", data => {
+            if (page === "game") return ;
+
             setGameData(data);
             setPage("waiting");
+        });
+
+        socket.on("player_left", data => {
+            setGameData(prev => ({
+                ...prev,
+                players: prev.players.filter(p => p.id !== data.playerId)
+            }));
         });
 
         return () => {
             socket.off("role_assigned");
             socket.off("game_started");
             socket.off("room_joined");
+            socket.off("player_left");
         };
-    }, []);
+    }, [page]);
 
     if (page === "lobby") return <Lobby />
     if (page === "waiting") return <Waiting gameData={gameData} />
