@@ -37,19 +37,28 @@ const Game = ({ gameData, nightMessages }) => {
             setPhase(data.phase);
             setTarget({});
         });
-
+        
         socket.on("player_eliminated", ({ playerId }) => {
             setPlayers(prev => prev.map(p =>
                 p.id === playerId ? { ...p, eliminated: true } : p
             ));
         });
 
+        socket.on("vote_results", data => {
+            if (data.playerId) {
+                setPlayers(prev => prev.map(p => {
+                    return p.id === data.playerId ? { ...p, isDead: true } : p;   
+                }));
+            }
+        });
+                
         return () => {
             socket.off("phase_changed");
             socket.off("timer_tick");
             socket.off("night_results");
             socket.off("player_eliminated");
-        }
+            socket.off("vote_results");
+        };
     }, []);
 
     const handleNightAction = (targetId) => {
@@ -74,6 +83,20 @@ const Game = ({ gameData, nightMessages }) => {
 
         setHasActed(true);
     }
+
+    const handleVote = (targetId) => {
+        if (phase !== "vote" || gameData.isDead) {
+            return ;
+        }
+
+        socket.emit("vote", {
+            "roomId": gameData.roomId,
+            "targetId": targetId,
+            "voterId": myPlayer.id,
+        });
+
+        setTarget({});
+    };
 
     const getPhase = (phase) => {
         switch (phase) {
@@ -106,12 +129,17 @@ const Game = ({ gameData, nightMessages }) => {
     }
 
     const handleSetTarget = (player) => {
-        if (phase !== "night" || gameData.isDead || player.isDead) {
+        if (gameData.isDead || player.isDead) {
             return ;
         }
-        
-        if (!activeRoles.includes(gameData.role)) {
-            return ;
+        if (phase === "night") {
+            if (!activeRoles.includes(gameData.role)) {
+                return ;
+            }
+        } else {
+            if (phase !== "vote") {
+                return ;
+            }
         }
 
         setTarget(player);
@@ -134,7 +162,7 @@ const Game = ({ gameData, nightMessages }) => {
                     </div>
                     <div className="timer urgent">{timeLeft !== 0 && timeLeft}</div>
                     <div className="text-right">
-                        <span className="badge badge-assassin">Твоя роль: {gameData.role}</span>
+                        <span className={"badge badge-" + gameData.role}>Твоя роль: {gameData.role}</span>
                     </div>
                 </div>
             </div>
@@ -150,7 +178,7 @@ const Game = ({ gameData, nightMessages }) => {
                     {players.map(p => (
                         <div key={p.id} style={{ borderColor: p.id === target.id ? 'var(--gold)' : '' }} className={`player-item mb-1 ${p.isDead ? 'eliminated' : ''}`} onClick={() => handleSetTarget(p)}>
                             <div className="player-avatar">{p.name[0]}</div>
-                            <span className="player-name">{p.name}</span>
+                            <span className="player-name" title={p.name}>{p.name}</span>
                             {myPlayer.id === p.id 
                                 ? <span className="badge badge-assassin" style={{ marginLeft: 'auto' }}>Ты</span>
                                 : phase === "night" && gameData.role === "templar" && <span className="badge badge-templar" style={{ marginLeft: 'auto' }}>Убить</span>
@@ -176,14 +204,20 @@ const Game = ({ gameData, nightMessages }) => {
                                     <div className="player-item" style={{ border: "1px solid var(--gold)", width: "200px", justifyContent: 'center' }}>
                                         <span className="player-name">
                                             {target.name}
-                                            {target.id === myPlayer.id && " Ты дебил(-ка) ?"}
+                                            {(target.id === myPlayer.id && myPlayer.role !== "healer".toLowerCase()) && " Ты дебил(-ка) ?"}
                                         </span>
                                     </div>
     
                                     {!hasActed ? (
                                         <div className="flex gap-2 w-full">
                                             <button className="btn btn-danger btn-full" onClick={() => setTarget({})}>✕ Отмена</button>
-                                            <button className='btn btn-success btn-full' onClick={() => handleNightAction(target.id)}>✦ Подтвердить</button>  
+                                            <button className='btn btn-success btn-full' onClick={() => {
+                                                if (phase === "vote") {
+                                                    handleVote(target.id);
+                                                } else {
+                                                    handleNightAction(target.id);
+                                                }
+                                            }}>✦ Подтвердить</button>  
                                         </div>
                                     ) : (
                                         <p className="text-muted">Ждите объявления результатов...</p>

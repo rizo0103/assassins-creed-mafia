@@ -40,12 +40,24 @@ function App() {
             ]));
         });
 
+        socket.on("vote_results", data => {
+            setNightMessages(prev => ([
+                ...prev,
+                data.message,
+            ]));
+
+            if (data.playerId) {
+                setGameData(prev => prev.players.map(player => player.id === data.playerId ? {...player, isDead: true} : player));
+            }
+        });
+
         return () => {
             socket.off("role_assigned");
             socket.off("game_started");
             socket.off("room_joined");
             socket.off("player_left");
             socket.off("night_message");
+            socket.off("vote_results");
         };
     }, [page]);
 

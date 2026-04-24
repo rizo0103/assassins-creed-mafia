@@ -21,7 +21,7 @@ export interface Room {
     },
     
     votes: {
-        [playerId: string]: string,
+        [playerId: string]: string[],
     },
 
     timer?: NodeJS.Timeout,
@@ -121,7 +121,7 @@ class GameRoom {
         this.startTimer();
     }
 
-    public startTimer(timeout: number = 30) {
+    public startTimer(timeout: number = 10) {
         this.stopTimer();
         this.room.timer = setInterval(() => {
             timeout -= 1;
@@ -232,6 +232,32 @@ class GameRoom {
             break;
 
             case "vote":
+                // summarize votes and eliminate player with most votes;
+                const voteCounts: { [playerId: string]: number } = {};
+
+                Object.entries(this.room.votes).forEach(([targetId, voters]) => {
+                    voteCounts[targetId] = voters.length;
+                });
+
+                let maxVotes = 0;
+                let eliminatedPlayerId: string | null = null;
+
+                Object.entries(voteCounts).forEach(([targetId, count]) => {
+                    if (count > maxVotes) {
+                        maxVotes = count;
+                        eliminatedPlayerId = targetId;
+                    } else if (count === maxVotes) {
+                        eliminatedPlayerId = null; // tie, no one is eliminated
+                    }
+                });
+
+                if (eliminatedPlayerId) {
+                    this.room.requescatInPace.push({ round: this.room.round, players: [eliminatedPlayerId] });
+                    this.io.to(this.room.id).emit("vote_results", { playerId: eliminatedPlayerId, message: `Игрок ${this.room.players.find(p => p.id === eliminatedPlayerId)?.name} был исключён из игры!` });
+                } else {
+                    this.io.to(this.room.id).emit("vote_results", { message: "Голосование завершилось ничьей, никто не исключён!" });
+                }
+
                 this.room.nightActions = {};
                 this.room.votes = {};
                 this.room.round += 1;
@@ -249,11 +275,12 @@ class GameRoom {
 
         this.io.emit("phase_changed", { phase: this.room.phase });
         
-        if (this.room.phase === "vote") {
-            this.startTimer(20);
-        } else {
-            this.startTimer(30);
-        }
+        // if (this.room.phase === "vote") {
+        //     this.startTimer(20);
+        // } else {
+        //     this.startTimer(30);
+        // }
+        this.startTimer(10);
     }
 
     public handleNightAction(actorRole: string, targetId: string) {
@@ -274,8 +301,40 @@ class GameRoom {
             default:
                 break;
         }
+    }
 
+    public handleVote(targetId: string, voterId: string) {
+        if (!this.room.votes[targetId]) {
+            this.room.votes[targetId] = [];
+        } else {    
+            // prevent double voting;
+            if (this.room.votes[targetId].includes(voterId)) {
+                this.io.to(voterId).emit("vote_cast", "Вы уже голосовали за этого игрока!");
+                return;
+            }
 
+            let hasVoted: boolean = false;
+            
+            Object.values(this.room.votes).forEach(target => {
+                if (target.includes(voterId)) {
+                    hasVoted = true;
+                    this.io.to(voterId).emit("vote_cast", "Вы уже проголосовали за другого игрока!");
+                    return;
+                }
+            });
+
+            if (hasVoted) {
+                this.io.to(voterId).emit("vote_cast", "Вы уже проголосовали за другого игрока!");
+                return;
+            }
+        }
+
+        this.room.votes[targetId].push(voterId);
+
+        const voter = this.room.players.find(p => p.id === voterId);
+        const target = this.room.players.find(p => p.id === targetId);
+        
+        this.io.to(this.room.id).emit("vote_cast", `${voter} Проголосовал(-а) за ${target}`);
     }
 }
 

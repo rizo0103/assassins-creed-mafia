@@ -49,7 +49,32 @@ export function initSocket(io: Server) {
                 return;
             }
 
+            if (room.getPhase() !== "night") {
+                socket.emit("error", "Ночное действие не активно");
+            }
+
             room.handleNightAction(role, targetId);
+        });
+
+        socket.on("vote", ({ roomId, targetId, voterId }: {roomId: string, targetId: string, voterId: string}) => {
+            if (!roomId || !targetId || !voterId) {
+                socket.emit("error", "Данные голосования неверные");
+                return ;
+            }
+
+            const room = gameManager.getRoom(roomId);
+
+            if (!room) {
+                socket.emit("error", "Комната не найдена");
+                return;
+            }
+
+            if (room.getPhase() !== "vote") {
+                socket.emit("error", "Голосование не активно");
+                return ;
+            }
+
+            room.handleVote(targetId, voterId);
         });
 
         socket.on("disconnect", () => {
