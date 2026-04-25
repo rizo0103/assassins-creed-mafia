@@ -4,7 +4,7 @@ import socket from '../socket';
 
 const activeRoles = ["templar", "healer", "davinci", "machiavelli"]
 
-const Game = ({ gameData, nightMessages }) => {
+const Game = ({ gameData, nightMessages, setNightMessages }) => {
     const [ready, setReady] = useState(false);
     const [phase, setPhase] = useState("night");
     const [timeLeft, setTimeLeft] = useState(0);
@@ -50,6 +50,16 @@ const Game = ({ gameData, nightMessages }) => {
                     return p.id === data.playerId ? { ...p, isDead: true } : p;   
                 }));
             }
+
+            setNightMessages(prev => [
+                ...prev,
+                data.message,
+            ]);
+        });
+
+        socket.on("vote_cast", data => {
+            console.log(data);
+            setNightMessages(prev => [...prev, data]);
         });
                 
         return () => {
@@ -58,8 +68,9 @@ const Game = ({ gameData, nightMessages }) => {
             socket.off("night_results");
             socket.off("player_eliminated");
             socket.off("vote_results");
+            socket.off("vote_cast");
         };
-    }, []);
+    }, [setNightMessages]);
 
     const handleNightAction = (targetId) => {
         if (hasActed || gameData.isDead) {
@@ -128,8 +139,8 @@ const Game = ({ gameData, nightMessages }) => {
         }
     }
 
-    const handleSetTarget = (player) => {
-        if (gameData.isDead || player.isDead) {
+    const handleSetTarget = (currentPlayer, player) => {
+        if (currentPlayer.isDead || player.isDead) {
             return ;
         }
         if (phase === "night") {
@@ -161,9 +172,9 @@ const Game = ({ gameData, nightMessages }) => {
                          <p className="phase-desc">{getPhaseDesc(phase)}</p>
                     </div>
                     <div className="timer urgent">{timeLeft !== 0 && timeLeft}</div>
-                    <div className="text-right">
+                    <span className="text-right">
                         <span className={"badge badge-" + gameData.role}>Твоя роль: {gameData.role}</span>
-                    </div>
+                    </span>
                 </div>
             </div>
         </header>
@@ -176,7 +187,7 @@ const Game = ({ gameData, nightMessages }) => {
                 <h3 className="input-label">Жители города</h3>
                 <div className="card card-sm" style={{ overflowY: 'auto', flex: 1 }}>
                     {players.map(p => (
-                        <div key={p.id} style={{ borderColor: p.id === target.id ? 'var(--gold)' : '' }} className={`player-item mb-1 ${p.isDead ? 'eliminated' : ''}`} onClick={() => handleSetTarget(p)}>
+                        <div key={p.id} style={{ borderColor: p.id === target.id ? 'var(--gold)' : '' }} className={`player-item mb-1 ${p.isDead ? 'eliminated' : ''}`} onClick={() => handleSetTarget(myPlayer, p)}>
                             <div className="player-avatar">{p.name[0]}</div>
                             <span className="player-name" title={p.name}>{p.name}</span>
                             {myPlayer.id === p.id 
@@ -204,7 +215,7 @@ const Game = ({ gameData, nightMessages }) => {
                                     <div className="player-item" style={{ border: "1px solid var(--gold)", width: "200px", justifyContent: 'center' }}>
                                         <span className="player-name">
                                             {target.name}
-                                            {(target.id === myPlayer.id && myPlayer.role !== "healer".toLowerCase()) && " Ты дебил(-ка) ?"}
+                                            {(target.id === myPlayer.id && gameData.role !== "healer") ? " Ты дебил(-ка) ?" : ""}
                                         </span>
                                     </div>
     
@@ -235,19 +246,21 @@ const Game = ({ gameData, nightMessages }) => {
             {/* 3. Чат (Право) */}
             <section className="flex-col gap-2">
                 <h3 className="input-label">Тайный чат</h3>
-                <div className="chat-box" style={{ height: '100%' }}>
-                    <div className="chat-messages">
-                        <div className="chat-message system">
-                            <span className="chat-message-text">Макиавелли вошел в чат...</span>
+                <div className="chat-box" style={{ height: '100%', overflow: 'hidden', overflowY: 'auto' }}>
+                    <div style={{ overflow: 'hidden', overflowY: 'auto' }}>
+                        <div className="chat-messages" style={{ overflow: "hidden", overflowY: 'auto' }}>
+                            <div className="chat-message system">
+                                <span className="chat-message-text">Макиавелли вошел в чат...</span>
+                            </div>
+                            {/* Сообщения игроков */}
+                            {nightMessages.length > 0 && (
+                                nightMessages.map((msg, index) => (
+                                    <div key={index} className="chat-message">
+                                        <span className="chat-message-text">{msg}</span>
+                                    </div>
+                                ))
+                            )}
                         </div>
-                        {/* Сообщения игроков */}
-                        {nightMessages.length > 0 && (
-                            nightMessages.map((msg, index) => (
-                                <div key={index} className="chat-message">
-                                    <span className="chat-message-text">{msg}</span>
-                                </div>
-                            ))
-                        )}
                     </div>
                     <div className="chat-input-row">
                         <input className="input" placeholder="Напишите шепотом..." />

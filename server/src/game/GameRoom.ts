@@ -334,7 +334,7 @@ class GameRoom {
         const voter = this.room.players.find(p => p.id === voterId);
         const target = this.room.players.find(p => p.id === targetId);
         
-        this.io.to(this.room.id).emit("vote_cast", `${voter} Проголосовал(-а) за ${target}`);
+        this.io.to(this.room.id).emit("vote_cast", `${voter?.name} Проголосовал(-а) за ${target?.name}`);
     }
 }
 
