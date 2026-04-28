@@ -129,6 +129,7 @@ class GameRoom {
 
             if (timeout <= 0) {
                 this.stopTimer();
+                this.nextPhase();
             }
         }, 1000);
     }   

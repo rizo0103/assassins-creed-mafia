@@ -500,6 +500,12 @@ p {
     color: var(--red-light);
 }
 
+.badge-master_templar {
+    background: rgba(122, 21, 21, 0.1);
+    border-color: var(--red-light);
+    color: var(--red-light);
+}
+
 .badge-healer {
     background: rgba(46, 100, 60, 0.2);
     border-color: #3a7a4a;

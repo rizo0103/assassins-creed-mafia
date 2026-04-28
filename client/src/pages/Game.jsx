@@ -2,7 +2,7 @@ import { useEffect, useState, useRef } from 'react';
 import RoleReveal from '../components/RoleReveal';
 import socket from '../socket';
 
-const activeRoles = ["templar", "healer", "davinci", "machiavelli"]
+const activeRoles = ["templar", "healer", "davinci", "machiavelli", "master_templar"];
 
 const Game = ({ gameData, nightMessages, setNightMessages }) => {
     const [ready, setReady] = useState(false);
@@ -166,6 +166,14 @@ const Game = ({ gameData, nightMessages, setNightMessages }) => {
         setTarget(player);
     };
 
+    const getRole = (role) => {
+        if (role === "master_templar") {
+            return "master templar";
+        } else {
+            return role;
+        }
+    };
+
     if (!ready) {
         return <RoleReveal role={gameData?.role} onReady={() => setReady(true)} />
     }
@@ -183,7 +191,7 @@ const Game = ({ gameData, nightMessages, setNightMessages }) => {
                     </div>
                     <div className="timer urgent">{timeLeft !== 0 && timeLeft}</div>
                     <span className="text-right">
-                        <span className={"badge badge-" + gameData.role}>Твоя роль: {gameData.role}</span>
+                        <span className={"badge badge-" + gameData.role}>Твоя роль: {getRole(gameData.role)}</span>
                     </span>
                 </div>
             </div>
