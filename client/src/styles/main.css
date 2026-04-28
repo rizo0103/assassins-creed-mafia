@@ -588,11 +588,9 @@ p {
 .chat-box {
     display: flex;
     flex-direction: column;
-    height: 300px;
     border: 1px solid var(--border);
     border-radius: var(--radius-lg);
     overflow: hidden;
-    overflow-y: auto;
     background: var(--bg-secondary);
 }
 

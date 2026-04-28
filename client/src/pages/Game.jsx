@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import RoleReveal from '../components/RoleReveal';
 import socket from '../socket';
 
@@ -11,8 +11,18 @@ const Game = ({ gameData, nightMessages, setNightMessages }) => {
     const [players, setPlayers] = useState(gameData?.players || []);
     const [hasActed, setHasActed] = useState(false);
     const [target, setTarget] = useState({});
+    
+    const messagesEndRef = useRef(null);
 
     const myPlayer = players.find(p => p.id === socket.id)
+
+    const scrollToBottom = () => {
+        messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    };
+
+    useEffect(() => {
+        scrollToBottom();
+    }, [nightMessages]);
 
     useEffect(() => {
         socket.on("phase_changed", ({ phase }) => {
@@ -244,23 +254,22 @@ const Game = ({ gameData, nightMessages, setNightMessages }) => {
             </section>
    
             {/* 3. Чат (Право) */}
-            <section className="flex-col gap-2">
+            <section className="flex-col gap-2" style={{ minHeight: 0 }}>
                 <h3 className="input-label">Тайный чат</h3>
-                <div className="chat-box" style={{ height: '100%', overflow: 'hidden', overflowY: 'auto' }}>
-                    <div style={{ overflow: 'hidden', overflowY: 'auto' }}>
-                        <div className="chat-messages" style={{ overflow: "hidden", overflowY: 'auto' }}>
-                            <div className="chat-message system">
-                                <span className="chat-message-text">Макиавелли вошел в чат...</span>
-                            </div>
-                            {/* Сообщения игроков */}
-                            {nightMessages.length > 0 && (
-                                nightMessages.map((msg, index) => (
-                                    <div key={index} className="chat-message">
-                                        <span className="chat-message-text">{msg}</span>
-                                    </div>
-                                ))
-                            )}
+                <div className="chat-box" style={{ flex: 1, minHeight: 0, height: 'auto' }}>
+                    <div className="chat-messages">
+                        <div className="chat-message system">
+                            <span className="chat-message-text">Макиавелли вошел в чат...</span>
                         </div>
+                        {/* Сообщения игроков */}
+                        {nightMessages.length > 0 && (
+                            nightMessages.map((msg, index) => (
+                                <div key={index} className="chat-message">
+                                    <span className="chat-message-text">{msg}</span>
+                                </div>
+                            ))
+                        )}
+                        <div ref={messagesEndRef} />
                     </div>
                     <div className="chat-input-row">
                         <input className="input" placeholder="Напишите шепотом..." />

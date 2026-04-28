@@ -20,9 +20,7 @@ export interface Room {
         machiavelliTarget?: string,
     },
     
-    votes: {
-        [playerId: string]: string[],
-    },
+    votes: Map < string, string >,
 
     timer?: NodeJS.Timeout,
     round: number,
@@ -49,7 +47,7 @@ class GameRoom {
             players: players,
             phase: "waiting",
             nightActions: {},
-            votes: {},
+            votes: new Map < string, string >(),
             round: 1,
             requescatInPace: [],
             suckers: [],
@@ -75,18 +73,20 @@ class GameRoom {
     }
 
     public getRoleDistribution(playerCount: number) {
-        const templars = Math.floor(playerCount / 3),
+        const templars = Math.floor(playerCount / 3) - 1,
+              masterTemplar = 1,
               healer = playerCount >= 5 ? 1 : 0,
               davinci = playerCount >= 7 ? 1 : 0,
               machiavelli = playerCount >= 8 ? 1 : 0,
-              assassins = playerCount - templars - healer - davinci - machiavelli;
+              assassins = playerCount - templars - healer - davinci - machiavelli - masterTemplar;
     
-        return { templars, healer, davinci, machiavelli, assassins };
+        return { templars, healer, davinci, machiavelli, assassins, masterTemplar };
     }
 
     public assignRoles() {
-        const { templars, healer, davinci, machiavelli, assassins } = this.getRoleDistribution(this.room.players.length);
+        const { masterTemplar, templars, healer, davinci, machiavelli, assassins } = this.getRoleDistribution(this.room.players.length);
         const roles = [
+            ...Array(masterTemplar).fill("master_templar"),
             ...Array(templars).fill("templar"),
             ...Array(healer).fill("healer"),
             ...Array(davinci).fill("davinci"),
@@ -101,7 +101,7 @@ class GameRoom {
     }
 
     public shuffle < T > (arr: T[]): T[] {
-        for (let i = arr.length - 1; i > 0; i--) {
+        for (let i = arr.length - 1; i >= 0; --i) {
             const j = Math.floor(Math.random() * (i));
             [arr[i], arr[j]] = [arr[j], arr[i]];
         }
@@ -137,7 +137,6 @@ class GameRoom {
         if (this.room.timer) {
             clearInterval(this.room.timer);
             this.room.timer = undefined;
-            this.nextPhase();
         }
     }
 
@@ -146,9 +145,7 @@ class GameRoom {
         this.io.to(this.room.id).emit("room_joined", { roomId: this.room.id, players: this.room.players });
     }
 
-    public getPhase() {
-        return this.room.phase;
-    }
+    public getPhase() { return this.room.phase; }
 
     public destroy() {
         if (this.room.timer) {
@@ -163,7 +160,7 @@ class GameRoom {
 
         this.room.players = [];
         this.room.nightActions = {};
-        this.room.votes = {};
+        this.room.votes.clear();
     }
 
     public nextPhase() {
@@ -176,7 +173,7 @@ class GameRoom {
 
             case "night":
                 const { templarTarget, healerTarget, davinciTarget, machiavelliTarget } = this.room.nightActions;
-                const templar = this.room.players.filter(p => p.role === "templar")[0];
+                const templar = this.room.players.filter(p => p.role === "master_templar")[0];
                 let killedPlayerId = null;
 
                 // 1. check who was killed
@@ -184,8 +181,15 @@ class GameRoom {
                 if (templarTarget) {
                     if (templarTarget === healerTarget || machiavelliTarget === templar.id) {
                         killedPlayerId = null;
-                        this.io.to(this.room.id).emit("night_message", { message: `Игрок ${this.room.players.find(p => p.id === templarTarget)?.name} был атакован, но выжил!` });
+                        this.io.to(this.room.id).emit("night_message", { message: `Тамплиерам не удалось убить члена братства !` });
                     } else {
+                        if (machiavelliTarget) {
+                            const machiavelliTargetPlayer = this.room.players.filter(player => player.id === machiavelliTarget)[0];
+
+                            if (machiavelliTargetPlayer?.role === "master_templar") {
+                                return ;
+                            }
+                        }
                         killedPlayerId = templarTarget;
                         this.room.requescatInPace.push({ round: this.room.round, players: [templarTarget] });
                         this.io.to(this.room.id).emit("night_message", { playerId: templarTarget, message: `Игрок ${this.room.players.find(p => p.id === templarTarget)?.name} был убит!` });
@@ -233,33 +237,37 @@ class GameRoom {
 
             case "vote":
                 // summarize votes and eliminate player with most votes;
-                const voteCounts: { [playerId: string]: number } = {};
-
-                Object.entries(this.room.votes).forEach(([targetId, voters]) => {
-                    voteCounts[targetId] = voters.length;
+                const results: Record < string, number > = {};
+                
+                this.room.votes.forEach((targetId) => {
+                    results[targetId] = (results[targetId] || 0) + 1;
                 });
-
+                
                 let maxVotes = 0;
-                let eliminatedPlayerId: string | null = null;
-
-                Object.entries(voteCounts).forEach(([targetId, count]) => {
+                let candidates: string[] = [];
+                
+                for (const [targetId, count] of Object.entries(results)) {
                     if (count > maxVotes) {
                         maxVotes = count;
-                        eliminatedPlayerId = targetId;
+                        candidates = [targetId];
                     } else if (count === maxVotes) {
-                        eliminatedPlayerId = null; // tie, no one is eliminated
+                        candidates.push(targetId);
                     }
-                });
-
-                if (eliminatedPlayerId) {
-                    this.room.requescatInPace.push({ round: this.room.round, players: [eliminatedPlayerId] });
-                    this.io.to(this.room.id).emit("vote_results", { playerId: eliminatedPlayerId, message: `Игрок ${this.room.players.find(p => p.id === eliminatedPlayerId)?.name} был исключён из игры!` });
+                }
+                
+                if (candidates.length === 1) {
+                    const eliminatedPlayerId = candidates[0];
+                    if (eliminatedPlayerId) {
+                        this.room.requescatInPace.push({ round: this.room.round, players: [eliminatedPlayerId] });
+                        this.room.players[this.room.players.findIndex(item => item.id === eliminatedPlayerId)].isDead = true;
+                        this.io.to(this.room.id).emit("vote_results", { playerId: eliminatedPlayerId, message: `Игрок ${this.room.players.find(p => p.id === eliminatedPlayerId)?.name} был исключён из игры!` });
+                    }
                 } else {
                     this.io.to(this.room.id).emit("vote_results", { message: "Голосование завершилось ничьей, никто не исключён!" });
                 }
 
                 this.room.nightActions = {};
-                this.room.votes = {};
+                this.room.votes.clear();
                 this.room.round += 1;
                 this.room.phase = "night";
             break;
@@ -284,9 +292,8 @@ class GameRoom {
     }
 
     public handleNightAction(actorRole: string, targetId: string) {
-        
         switch (actorRole) {
-            case 'templar':
+            case 'master_templar':
                 this.room.nightActions.templarTarget = targetId;
                 break;
             case 'healer':
@@ -304,37 +311,40 @@ class GameRoom {
     }
 
     public handleVote(targetId: string, voterId: string) {
-        if (!this.room.votes[targetId]) {
-            this.room.votes[targetId] = [];
-        } else {    
-            // prevent double voting;
-            if (this.room.votes[targetId].includes(voterId)) {
-                this.io.to(voterId).emit("vote_cast", "Вы уже голосовали за этого игрока!");
-                return;
-            }
-
-            let hasVoted: boolean = false;
-            
-            Object.values(this.room.votes).forEach(target => {
-                if (target.includes(voterId)) {
-                    hasVoted = true;
-                    this.io.to(voterId).emit("vote_cast", "Вы уже проголосовали за другого игрока!");
-                    return;
-                }
-            });
-
-            if (hasVoted) {
-                this.io.to(voterId).emit("vote_cast", "Вы уже проголосовали за другого игрока!");
-                return;
-            }
+        if (this.room.phase !== "vote") {
+            this.io.to(voterId).emit("vote_cast", "Сейчас нельзя голосовать");
+            return ;
         }
-
-        this.room.votes[targetId].push(voterId);
 
         const voter = this.room.players.find(p => p.id === voterId);
         const target = this.room.players.find(p => p.id === targetId);
-        
-        this.io.to(this.room.id).emit("vote_cast", `${voter?.name} Проголосовал(-а) за ${target?.name}`);
+
+        if (!voter || voter.isDead) {
+            this.io.to(voterId).emit("vote_cast", "Вы не можете голосовать !");
+            return ;
+        }
+
+        if (!target || target.isDead) {
+            this.io.to(voterId).emit("vote_cast", "Нельзя голосовать за этого игрока !");
+            return ;
+        }
+
+        const isMuted = this.room.suckers.some(entry => 
+            entry.round === this.room.round && entry.players.includes(voterId)
+        );
+
+        if (isMuted) {
+            this.io.to(voterId).emit("vote_cast", "Вы не можете голосовать в этом раунде !");
+            return ;
+        }
+
+        if (this.room.votes.has(voterId)) {
+            this.io.to(voterId).emit("vote_cast", "Вы уже проголосовали!");
+            return ;
+        }
+
+        this.room.votes.set(voterId, targetId);
+        this.io.to(this.room.id).emit("vote_cast", `${voter?.name} проголосовал(-а) за ${target?.name}`);
     }
 }
 
