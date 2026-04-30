@@ -330,6 +330,8 @@ class GameRoom {
         } else {
             this.stopTimer();
         }
+
+        this.handleTemplarSuccession();
     }
 
     public handleNightAction(actorRole: string, targetId: string) {
@@ -386,6 +388,21 @@ class GameRoom {
 
         this.room.votes.set(voterId, targetId);
         this.io.to(this.room.id).emit("vote_cast", `${voter?.name} проголосовал(-а) за ${target?.name}`);
+    }
+
+    public handleTemplarSuccession() {
+        const master = this.room.players.filter(p => p.role === "master_templar" && !p.isDead)[0];
+
+        if (!master || master.isDead) {
+            const candidate = this.room.players.find(p => p.role === "templar" && !p.isDead);
+
+            if (candidate) {
+                candidate.role = "master_templar";
+
+                this.io.to(candidate.id).emit("role_assigned", { role: "master_templar" });
+                this.io.to(candidate.id).emit("night_message", "Орден избрал вас новым магистром !");
+            }
+        }
     }
 }
 

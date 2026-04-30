@@ -69,12 +69,10 @@ const Game = ({ gameData, nightMessages, setNightMessages }) => {
         });
 
         socket.on("vote_cast", data => {
-            console.log(data);
             setNightMessages(prev => [...prev, data]);
         });
 
         socket.on("message", data => {
-            console.log(data);
             setNightMessages(prev => ([
                 ...prev,
                 data,
@@ -215,6 +213,15 @@ const Game = ({ gameData, nightMessages, setNightMessages }) => {
             senderId: myPlayer.id,
         });
     }
+    
+    const isTemplarTeam = (role) => {
+        return role === "templar" || role === "master_templar";
+    };
+
+    const canSeeRole = (viewer, target) => {
+        if (!viewer || !target) return false;
+        return isTemplarTeam(viewer.role) && isTemplarTeam(target.role);
+    };
 
     if (!ready) {
         return <RoleReveal role={gameData?.role} onReady={() => setReady(true)} />
@@ -311,9 +318,6 @@ const Game = ({ gameData, nightMessages, setNightMessages }) => {
                 <h3 className="input-label">Тайный чат</h3>
                 <div className="chat-box" style={{ flex: 1, minHeight: 0, height: 'auto' }}>
                     <div className="chat-messages">
-                        <div className="chat-message system">
-                            <span className="chat-message-text">Макиавелли вошел в чат...</span>
-                        </div>
                         {/* Сообщения игроков */}
                         {nightMessages.length > 0 && (
                             nightMessages.map((msg, index) => (
