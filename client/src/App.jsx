@@ -9,6 +9,7 @@ function App() {
     const [page, setPage] = useState('lobby');
     const [nightMessages, setNightMessages] = useState("");
     const [gameData, setGameData] = useState(null);
+    const [templars, setTemplars] = useState([]);
 
     useEffect(() => {
         socket.on("role_assigned", (data) => {
@@ -47,6 +48,10 @@ function App() {
             ]));
         });
 
+        socket.on("templar_list", data => {
+            setTemplars(data);
+        });
+
         return () => {
             socket.off("role_assigned");
             socket.off("game_started");
@@ -54,12 +59,13 @@ function App() {
             socket.off("player_left");
             socket.off("night_message");
             socket.off("end");
+            socket.off("templar_list");
         };
     }, [page]);
 
     if (page === "lobby") return <Lobby />
     if (page === "waiting") return <Waiting gameData={gameData} />
-    if (page === "game") return <Game gameData={gameData} nightMessages={nightMessages} setNightMessages={setNightMessages} />
+    if (page === "game") return <Game gameData={gameData} nightMessages={nightMessages} setNightMessages={setNightMessages} templars={templars} />
 }
 
 export default App

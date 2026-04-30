@@ -35,6 +35,12 @@ export function initSocket(io: Server) {
             }
 
             room.startGame();
+            const templars = room.getPlayers().filter(p => p.role === "templar" || p.role === "master_templar");
+            
+            templars.forEach(templar => {
+                console.log("SENDING TO: ", templar);
+                io.to(templar.id).emit("templar_list", templars);
+            })
         });
 
         socket.on("night_action", ({ roomId, role, targetId }: { roomId: string, role: string, targetId: string }) => {

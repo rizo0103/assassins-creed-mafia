@@ -229,7 +229,7 @@ class GameRoom {
                         killedPlayerId = templarTarget;
                         this.room.requescatInPace.push({ round: this.room.round, players: [templarTarget] });
                         this.room.players[this.room.players.findIndex(p => p.id === killedPlayerId)].isDead = true;
-                        this.io.to(this.room.id).emit("night_message", { playerId: templarTarget, message: `Игрок ${this.room.players.find(p => p.id === templarTarget)?.name} был убит!` });
+                        this.io.to(this.room.id).emit("night_message", { playerId: templarTarget, message: `Игрок ${this.room.players.find(p => p.id === templarTarget)?.name} был убит! Он был ${this.room.players.find(p => p.id === templarTarget)?.role}` });
                     }
                 }
 

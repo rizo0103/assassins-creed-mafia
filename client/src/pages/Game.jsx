@@ -4,7 +4,7 @@ import socket from '../socket';
 
 const activeRoles = ["templar", "healer", "davinci", "machiavelli", "master_templar"];
 
-const Game = ({ gameData, nightMessages, setNightMessages }) => {
+const Game = ({ gameData, nightMessages, setNightMessages, templars }) => {
     const [ready, setReady] = useState(false);
     const [phase, setPhase] = useState("night");
     const [timeLeft, setTimeLeft] = useState(0);
@@ -214,14 +214,17 @@ const Game = ({ gameData, nightMessages, setNightMessages }) => {
         });
     }
     
-    const isTemplarTeam = (role) => {
-        return role === "templar" || role === "master_templar";
-    };
+    const setBadge = (player) => {
+        if (gameData.role === "templar" || gameData.role === "master_templar") {
+            const isTemplar = templars.find(p => p.id === player.id);
 
-    const canSeeRole = (viewer, target) => {
-        if (!viewer || !target) return false;
-        return isTemplarTeam(viewer.role) && isTemplarTeam(target.role);
-    };
+            if (isTemplar) {
+                return "Тамплиер";
+            } else {
+                return "Убить";
+            }
+        }
+    }
 
     if (!ready) {
         return <RoleReveal role={gameData?.role} onReady={() => setReady(true)} />
@@ -259,7 +262,7 @@ const Game = ({ gameData, nightMessages, setNightMessages }) => {
                             <span className="player-name" title={p.name}>{p.name}</span>
                             {myPlayer.id === p.id 
                                 ? <span className="badge badge-assassin" style={{ marginLeft: 'auto' }}>Ты</span>
-                                : phase === "night" && gameData.role === "templar" && <span className="badge badge-templar" style={{ marginLeft: 'auto' }}>Убить</span>
+                                : (phase === "night" || phase === "vote") && (gameData.role === "templar" || gameData.role === "master_templar") && <span className="badge badge-templar" style={{ marginLeft: 'auto' }}> {setBadge(p)} </span>
                             }
                         </div>
                     ))}
