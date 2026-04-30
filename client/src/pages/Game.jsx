@@ -174,6 +174,22 @@ const Game = ({ gameData, nightMessages, setNightMessages }) => {
         }
     };
 
+    const setMainContainerText = () => {
+        if (myPlayer.isDead) {
+            return "Ха лох...";
+        }
+
+        if (phase === "night") {
+            if (activeRoles.includes(gameData.role)) {
+                return "Выберите жителя, чтобы совершить действие...";
+            }
+        } else if (phase === "day") {
+            return "Обсуждение открыто !";
+        } else if (phase === "vote") {
+            return "Выберите игрока которого подозреваете...";
+        }
+    };
+
     if (!ready) {
         return <RoleReveal role={gameData?.role} onReady={() => setReady(true)} />
     }
@@ -254,7 +270,10 @@ const Game = ({ gameData, nightMessages, setNightMessages }) => {
     
                                 </div>
                             ) : (
-                                <p className="text-muted">Выберите жителя, чтобы совершить действие...</p>
+                                <h2 className="text-muted">{phase === "end" 
+                                    ? <button className='btn btn-outline' onClick={() => location.reload()}> Обновить </button> 
+                                    : setMainContainerText()
+                                }</h2>
                             )
                         }
                     </div>

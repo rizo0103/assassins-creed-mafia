@@ -299,7 +299,7 @@ class GameRoom {
                     if (eliminatedPlayerId) {
                         this.room.requescatInPace.push({ round: this.room.round, players: [eliminatedPlayerId] });
                         this.room.players[this.room.players.findIndex(item => item.id === eliminatedPlayerId)].isDead = true;
-                        this.io.to(this.room.id).emit("vote_results", { playerId: eliminatedPlayerId, message: `Игрок ${this.room.players.find(p => p.id === eliminatedPlayerId)?.name} был исключён из игры!` });
+                        this.io.to(this.room.id).emit("vote_results", { playerId: eliminatedPlayerId, message: `Игрок ${this.room.players.find(p => p.id === eliminatedPlayerId)?.name} был исключён из игры! Он был ${this.room.players.find(p => p.id === eliminatedPlayerId)?.role}` });
                     }
                 } else {
                     this.io.to(this.room.id).emit("vote_results", { message: "Голосование завершилось ничьей, никто не исключён!" });
