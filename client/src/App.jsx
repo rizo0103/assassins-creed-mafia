@@ -40,12 +40,20 @@ function App() {
             ]));
         });
 
+        socket.on("end", data => {
+            setNightMessages(prev => ([
+                ...prev,
+                data,
+            ]));
+        });
+
         return () => {
             socket.off("role_assigned");
             socket.off("game_started");
             socket.off("room_joined");
             socket.off("player_left");
             socket.off("night_message");
+            socket.off("end");
         };
     }, [page]);
 

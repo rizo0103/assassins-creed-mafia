@@ -59,6 +59,37 @@ class GameRoom {
     public getId() { return this.room.id; }
     public getPlayers() { return this.room.players; }
 
+    public checkWin() {
+        const templars = this.room.players.filter(p => !p.isDead && (p.role === "templar" || p.role === "master_templar"));
+        const assassins = this.room.players.filter(p => !p.isDead && p.role !== "templar" && p.role !== "master_templar");
+        
+        if (templars?.length === 0) {
+            this.io.to(this.room.id).emit("end", "Победило братство !");
+            this.setPhase("end");
+            return ;
+        }
+
+        if (assassins?.length === 0) {
+            this.io.to(this.room.id).emit("end", "Тамплиеры победили !");
+            this.setPhase("end");
+            return ;
+        }
+
+        if (templars?.length > assassins?.length) {
+            this.io.to(this.room.id).emit("end", "Тамплиеры победили !");
+            this.setPhase("end");
+            return ;
+        } else if (templars?.length === assassins?.length) {
+            const isHealerAlive = this.room.players.filter(p => p.role === "healer");
+            
+            if (isHealerAlive.length === 0) {
+                this.io.to(this.room.id).emit("end", "Тамплиеры победили !");
+            this.setPhase("end");
+                return ;
+            }
+        }
+    }
+
     public removePlayer(playerId: string) {
         let message: boolean = false;
 
@@ -134,7 +165,7 @@ class GameRoom {
         }, 1000);
     }   
 
-    stopTimer() {
+    public stopTimer() {
         if (this.room.timer) {
             clearInterval(this.room.timer);
             this.room.timer = undefined;
@@ -164,6 +195,10 @@ class GameRoom {
         this.room.votes.clear();
     }
 
+    private setPhase(phase: "waiting" | "night" | "day" | "vote" | "end") {
+        this.room.phase = phase;
+    }
+
     public nextPhase() {
         this.stopTimer();
 
@@ -175,13 +210,13 @@ class GameRoom {
             case "night":
                 const { templarTarget, healerTarget, davinciTarget, machiavelliTarget } = this.room.nightActions;
                 const templar = this.room.players.filter(p => p.role === "master_templar")[0];
-                let killedPlayerId = null;
+                let killedPlayerId : string = "";
 
                 // 1. check who was killed
 
                 if (templarTarget) {
                     if (templarTarget === healerTarget || machiavelliTarget === templar.id) {
-                        killedPlayerId = null;
+                        killedPlayerId = "";
                         this.io.to(this.room.id).emit("night_message", { message: `Тамплиерам не удалось убить члена братства !` });
                     } else {
                         if (machiavelliTarget) {
@@ -193,6 +228,7 @@ class GameRoom {
                         }
                         killedPlayerId = templarTarget;
                         this.room.requescatInPace.push({ round: this.room.round, players: [templarTarget] });
+                        this.room.players[this.room.players.findIndex(p => p.id === killedPlayerId)].isDead = true;
                         this.io.to(this.room.id).emit("night_message", { playerId: templarTarget, message: `Игрок ${this.room.players.find(p => p.id === templarTarget)?.name} был убит!` });
                     }
                 }
@@ -230,6 +266,8 @@ class GameRoom {
                     killed: killedPlayerId,
                     phase: this.room.phase,
                 });
+
+                this.checkWin();
             break;
 
             case "day":
@@ -271,10 +309,11 @@ class GameRoom {
                 this.room.votes.clear();
                 this.room.round += 1;
                 this.room.phase = "night";
+                this.checkWin();
             break;
 
             case "end":
-                this.room.phase = "waiting";
+                this.stopTimer();
             break;
         
             default:
@@ -284,12 +323,13 @@ class GameRoom {
 
         this.io.emit("phase_changed", { phase: this.room.phase });
         
-        // if (this.room.phase === "vote") {
-        //     this.startTimer(20);
-        // } else {
-        //     this.startTimer(30);
-        // }
-        this.startTimer(10);
+        if (this.room.phase === "vote") {
+            this.startTimer(30);
+        } else if (this.room.phase !== "end") {
+            this.startTimer(20);
+        } else {
+            this.stopTimer();
+        }
     }
 
     public handleNightAction(actorRole: string, targetId: string) {
