@@ -152,7 +152,7 @@ class GameRoom {
         this.startTimer();
     }
 
-    public startTimer(timeout: number = 10) {
+    public startTimer(timeout: number = 30) {
         this.stopTimer();
         this.room.timer = setInterval(() => {
             timeout -= 1;

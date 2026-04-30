@@ -19,6 +19,12 @@ const io = new Server(httpServer, {
 // подключаем всю логику сокетов
 initSocket(io);
 
-httpServer.listen(3001, () => {
-    console.log("listening on *:3001");
+app.get("/", (req, res) => {
+    res.send("Hello from Rizo!");
+});
+
+const PORT = process.env.PORT || 3001;
+
+httpServer.listen(PORT, () => {
+    console.log(`listening on *:${PORT}`);
 });
