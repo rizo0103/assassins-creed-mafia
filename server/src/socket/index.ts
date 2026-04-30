@@ -77,6 +77,10 @@ export function initSocket(io: Server) {
             room.handleVote(targetId, voterId);
         });
 
+        socket.on("send_message", ({ text, sender, roomId, senderId }: {text: string, sender: string, roomId: string, senderId: string}) => {
+            gameManager.sendMessage(text, sender, senderId, roomId);
+        });
+
         socket.on("disconnect", () => {
             // update room players;
             const room = gameManager.getRoomByPlayerId(socket.id);

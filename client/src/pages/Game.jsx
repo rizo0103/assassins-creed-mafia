@@ -11,6 +11,7 @@ const Game = ({ gameData, nightMessages, setNightMessages }) => {
     const [players, setPlayers] = useState(gameData?.players || []);
     const [hasActed, setHasActed] = useState(false);
     const [target, setTarget] = useState({});
+    const [message, setMessage] = useState("");
     
     const messagesEndRef = useRef(null);
 
@@ -71,6 +72,21 @@ const Game = ({ gameData, nightMessages, setNightMessages }) => {
             console.log(data);
             setNightMessages(prev => [...prev, data]);
         });
+
+        socket.on("message", data => {
+            console.log(data);
+            setNightMessages(prev => ([
+                ...prev,
+                data,
+            ]));
+        });
+
+        socket.on("error_message", data => {
+            setNightMessages(prev => ([
+                ...prev,
+                data,
+            ]));
+        });
                 
         return () => {
             socket.off("phase_changed");
@@ -79,6 +95,7 @@ const Game = ({ gameData, nightMessages, setNightMessages }) => {
             socket.off("player_eliminated");
             socket.off("vote_results");
             socket.off("vote_cast");
+            socket.off("message");
         };
     }, [setNightMessages]);
 
@@ -190,6 +207,15 @@ const Game = ({ gameData, nightMessages, setNightMessages }) => {
         }
     };
 
+    const handleSendMessage = (text) => {
+        socket.emit("send_message", {
+            text,
+            sender: myPlayer.name,
+            roomId: gameData.roomId,
+            senderId: myPlayer.id,
+        });
+    }
+
     if (!ready) {
         return <RoleReveal role={gameData?.role} onReady={() => setReady(true)} />
     }
@@ -298,10 +324,14 @@ const Game = ({ gameData, nightMessages, setNightMessages }) => {
                         )}
                         <div ref={messagesEndRef} />
                     </div>
-                    <div className="chat-input-row">
-                        <input className="input" placeholder="Напишите шепотом..." />
-                        <button className="btn btn-primary btn-sm">Sentire</button>
-                    </div>
+                    <form className="chat-input-row" onSubmit={(e) => {
+                        e.preventDefault();
+                        handleSendMessage(message);
+                        setMessage("");
+                    }}>
+                        <input className="input" placeholder="Напишите шепотом..." value={message} onChange={(e) => setMessage(e.target.value)} />
+                        <button className="btn btn-primary btn-sm" type='submit'>Sentire</button>
+                    </form>
                 </div>
             </section>
    
