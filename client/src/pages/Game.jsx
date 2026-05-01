@@ -85,6 +85,13 @@ const Game = ({ gameData, nightMessages, setNightMessages, templars }) => {
                 data,
             ]));
         });
+
+        socket.on("davinci_report", data => {
+            setNightMessages(prev => ([
+                ...prev,
+                `Вы узнали роль игрока ${data.targetName} - ${data.role}`,
+            ]));
+        });
                 
         return () => {
             socket.off("phase_changed");
@@ -94,6 +101,7 @@ const Game = ({ gameData, nightMessages, setNightMessages, templars }) => {
             socket.off("vote_results");
             socket.off("vote_cast");
             socket.off("message");
+            socket.off("davinci_report");
         };
     }, [setNightMessages]);
 
@@ -257,10 +265,10 @@ const Game = ({ gameData, nightMessages, setNightMessages, templars }) => {
                 <h3 className="input-label">Жители города</h3>
                 <div className="card card-sm" style={{ overflowY: 'auto', flex: 1 }}>
                     {players.map(p => (
-                        <div key={p.id} style={{ borderColor: p.id === target.id ? 'var(--gold)' : '' }} className={`player-item mb-1 ${p.isDead ? 'eliminated' : ''}`} onClick={() => handleSetTarget(myPlayer, p)}>
+                        <div key={p.id} style={{ borderColor: p?.id === target?.id ? 'var(--gold)' : '' }} className={`player-item mb-1 ${p.isDead ? 'eliminated' : ''}`} onClick={() => handleSetTarget(myPlayer, p)}>
                             <div className="player-avatar">{p.name[0]}</div>
                             <span className="player-name" title={p.name}>{p.name}</span>
-                            {myPlayer.id === p.id 
+                            {myPlayer?.id === p.id 
                                 ? <span className="badge badge-assassin" style={{ marginLeft: 'auto' }}>Ты</span>
                                 : (phase === "night" || phase === "vote") && (gameData.role === "templar" || gameData.role === "master_templar") && <span className="badge badge-templar" style={{ marginLeft: 'auto' }}> {setBadge(p)} </span>
                             }

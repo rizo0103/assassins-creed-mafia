@@ -32,7 +32,7 @@ const ROLES = {
     davinci: {
         name: "Леонардо да Винчи",
         icon: "assets/davinci.png",
-        description: "Твои изобретения раскрывают тайны. Узнай роль одного игрока — но зарядов всего три.",
+        description: "Твои изобретения раскрывают тайны. Узнай роль одного игрока",
         badge: "badge-davinci",
         color: "#7a90dd"
     },
