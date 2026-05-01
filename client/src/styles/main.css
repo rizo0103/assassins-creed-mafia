@@ -906,6 +906,7 @@ p {
 }
 
 .ac-icon-inner {
+    display: flex;
     position: absolute;
     width: 82%;
     /* Оставляем место под раму */
@@ -914,6 +915,7 @@ p {
     overflow: hidden;
     background: var(--bg-secondary);
     z-index: 1;
+    /* border: 1px solid violet; */
 }
 
 .ac-icon-image {
@@ -943,12 +945,3 @@ p {
 }
 
 /* Добавляем "засечки" Братства (сверху и снизу рамы) */
-
-.ac-icon-frame::before {
-    top: -2px;
-}
-
-.ac-icon-frame::after {
-    bottom: -2px;
-    transform: translateX(-50%) rotate(180deg);
-}
